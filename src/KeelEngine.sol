@@ -43,6 +43,7 @@ contract KeelEngine is Ownable, ReentrancyGuard {
     );
     event PositionIncreased(uint256 indexed id, uint256 sizeDelta, uint256 collateralDelta, uint256 newEntryPrice);
     event PositionClosed(uint256 indexed id, uint256 collateralReturned);
+    event CollateralAdded(uint256 indexed id, uint256 amount);
 
     error ZeroAmount();
     error InvalidParam();
@@ -109,6 +110,15 @@ contract KeelEngine is Ownable, ReentrancyGuard {
         vault.reserve(sizeDelta);
 
         emit PositionIncreased(id, sizeDelta, collateralDelta, p.entryPrice);
+    }
+
+    function addCollateral(uint256 id, uint256 amount) external nonReentrant {
+        Position storage p = positions[id];
+        if (p.owner != msg.sender) revert NotPositionOwner();
+        if (amount == 0) revert ZeroAmount();
+        p.collateral += amount;
+        asset.safeTransferFrom(msg.sender, address(this), amount);
+        emit CollateralAdded(id, amount);
     }
 
     /// @notice Close a position: unlock its reserve and return collateral 1:1 (no PnL).
